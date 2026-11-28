@@ -345,14 +345,30 @@ void render_frame(struct swaylock_surface *surface) {
 			cairo_font_extents_t fe_l1, fe_l2;
 			double x_l1, y_l1, x_l2, y_l2;
 
-			/* Top */
+			/* Time on top at font_size, date below at half that (the old
+			 * radius/3 : radius/6 ratio, but following --font-size). The pair is
+			 * centered as one block: from the top of the time glyphs to the
+			 * date baseline, so descenders in the date don't shift it daily. */
+			double date_size = font_size / 2.0;
+			double line_gap = font_size / 4.0;
 
 			cairo_text_extents(cairo, text_l1, &extents_l1);
 			cairo_font_extents(cairo, &fe_l1);
+			cairo_set_font_size(cairo, date_size);
+			cairo_text_extents(cairo, text_l2, &extents_l2);
+			cairo_font_extents(cairo, &fe_l2);
+
+			double time_height = extents_l1.height;  /* digits: no descent */
+			double date_ascent = -extents_l2.y_bearing;
+			double block_top = buffer_diameter / 2.0 -
+				(time_height + line_gap + date_ascent) / 2.0;
+
+			/* Top */
+
+			cairo_set_font_size(cairo, font_size);
 			x_l1 = (buffer_width / 2) -
 				(extents_l1.width / 2 + extents_l1.x_bearing);
-			y_l1 = (buffer_diameter / 2) +
-				(fe_l1.height / 2 - fe_l1.descent) - arc_radius / 10.0f;
+			y_l1 = block_top - extents_l1.y_bearing;
 
 			cairo_move_to(cairo, x_l1, y_l1);
 			cairo_show_text(cairo, text_l1);
@@ -361,13 +377,10 @@ void render_frame(struct swaylock_surface *surface) {
 
 			/* Bottom */
 
-			cairo_set_font_size(cairo, arc_radius / 6.0f);
-			cairo_text_extents(cairo, text_l2, &extents_l2);
-			cairo_font_extents(cairo, &fe_l2);
+			cairo_set_font_size(cairo, date_size);
 			x_l2 = (buffer_width / 2) -
 				(extents_l2.width / 2 + extents_l2.x_bearing);
-			y_l2 = (buffer_diameter / 2) +
-				(fe_l2.height / 2 - fe_l2.descent) + arc_radius / 3.5f;
+			y_l2 = block_top + time_height + line_gap + date_ascent;
 
 			cairo_move_to(cairo, x_l2, y_l2);
 			cairo_show_text(cairo, text_l2);
